@@ -58,10 +58,6 @@ export default function HomePage() {
       return data;
     },
     onSuccess: (data: any) => {
-      toast({
-        title: "Article imported!",
-        description: `"${data.title}" has been added to your encyclopedia.`,
-      });
       queryClient.invalidateQueries({ queryKey: ['/api/articles'] });
       queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
       
@@ -306,7 +302,7 @@ export default function HomePage() {
             <div className="flex flex-col items-center gap-4">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
               <div className="text-center">
-                <h3 className="text-lg font-semibold mb-1">Importing article...</h3>
+                <h3 className="text-lg font-semibold mb-1">Loading article...</h3>
                 <p className="text-sm text-muted-foreground">This will just take a moment</p>
               </div>
             </div>
