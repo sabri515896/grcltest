@@ -1,15 +1,164 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { aiAnalyzer } from "./ai-analyzer";
+import { insertArticleSchema } from "@shared/schema";
+import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Get all articles
+  app.get("/api/articles", async (_req, res) => {
+    try {
+      const articles = await storage.getArticles();
+      res.json(articles);
+    } catch (error) {
+      console.error('Error fetching articles:', error);
+      res.status(500).json({ error: 'Failed to fetch articles' });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Get single article
+  app.get("/api/articles/:id", async (req, res) => {
+    try {
+      const article = await storage.getArticle(req.params.id);
+      if (!article) {
+        return res.status(404).json({ error: 'Article not found' });
+      }
+      res.json(article);
+    } catch (error) {
+      console.error('Error fetching article:', error);
+      res.status(500).json({ error: 'Failed to fetch article' });
+    }
+  });
+
+  // Create article
+  app.post("/api/articles", async (req, res) => {
+    try {
+      const validatedData = insertArticleSchema.parse(req.body);
+      const article = await storage.createArticle(validatedData);
+      res.status(201).json(article);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'Validation error', details: error.errors });
+      }
+      console.error('Error creating article:', error);
+      res.status(500).json({ error: 'Failed to create article' });
+    }
+  });
+
+  // Update article
+  app.patch("/api/articles/:id", async (req, res) => {
+    try {
+      const validatedData = insertArticleSchema.partial().parse(req.body);
+      const article = await storage.updateArticle(req.params.id, validatedData);
+      if (!article) {
+        return res.status(404).json({ error: 'Article not found' });
+      }
+      res.json(article);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'Validation error', details: error.errors });
+      }
+      console.error('Error updating article:', error);
+      res.status(500).json({ error: 'Failed to update article' });
+    }
+  });
+
+  // Delete article
+  app.delete("/api/articles/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteArticle(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Article not found' });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error('Error deleting article:', error);
+      res.status(500).json({ error: 'Failed to delete article' });
+    }
+  });
+
+  // Get stats
+  app.get("/api/stats", async (_req, res) => {
+    try {
+      const stats = await storage.getStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+      res.status(500).json({ error: 'Failed to fetch stats' });
+    }
+  });
+
+  // Get analysis
+  app.get("/api/analysis/:articleId/:type", async (req, res) => {
+    try {
+      const { articleId, type } = req.params;
+      const analysis = await storage.getAnalysis(articleId, type);
+      
+      if (!analysis) {
+        return res.status(404).json({ error: 'Analysis not found' });
+      }
+      
+      res.json(analysis.result);
+    } catch (error) {
+      console.error('Error fetching analysis:', error);
+      res.status(500).json({ error: 'Failed to fetch analysis' });
+    }
+  });
+
+  // Run analysis
+  app.post("/api/analysis/:articleId/:type", async (req, res) => {
+    try {
+      const { articleId, type } = req.params;
+      
+      // Validate analysis type
+      const validTypes = ['fact-check', 'controversy', 'quality', 'updates'];
+      if (!validTypes.includes(type)) {
+        return res.status(400).json({ error: 'Invalid analysis type' });
+      }
+
+      // Get the article
+      const article = await storage.getArticle(articleId);
+      if (!article) {
+        return res.status(404).json({ error: 'Article not found' });
+      }
+
+      // Run the appropriate analysis
+      let result;
+      switch (type) {
+        case 'fact-check':
+          result = await aiAnalyzer.analyzeFactCheck(article);
+          break;
+        case 'controversy':
+          result = await aiAnalyzer.analyzeControversy(article);
+          break;
+        case 'quality':
+          result = await aiAnalyzer.analyzeQuality(article);
+          break;
+        case 'updates':
+          result = await aiAnalyzer.analyzeUpdates(article);
+          break;
+        default:
+          return res.status(400).json({ error: 'Invalid analysis type' });
+      }
+
+      // Store the analysis
+      const analysis = await storage.createAnalysis({
+        articleId,
+        analysisType: type,
+        result: result as any,
+      });
+
+      res.status(201).json(result);
+    } catch (error: any) {
+      console.error('Error running analysis:', error);
+      res.status(500).json({ 
+        error: 'Failed to run analysis',
+        message: error.message 
+      });
+    }
+  });
 
   const httpServer = createServer(app);
-
   return httpServer;
 }
