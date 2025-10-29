@@ -222,13 +222,6 @@ export default function HomePage() {
             {/* Wikipedia Results */}
             {showWikipediaResults && hasWikipediaResults && (
               <div className="space-y-6">
-                <div className="flex items-center gap-2">
-                  <Globe className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="text-xl font-semibold">Discover from Wikipedia</h3>
-                  <Badge variant="secondary">
-                    {wikipediaResults.length} results
-                  </Badge>
-                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {wikipediaResults.map((result) => {
                     const isImporting = importMutation.isPending;
