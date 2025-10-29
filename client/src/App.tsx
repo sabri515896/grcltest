@@ -7,14 +7,12 @@ import HomePage from "@/pages/HomePage";
 import ArticlePage from "@/pages/ArticlePage";
 import CreateArticlePage from "@/pages/CreateArticlePage";
 import AnalysisDashboard from "@/pages/AnalysisDashboard";
-import Import from "@/pages/import";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={HomePage} />
-      <Route path="/import" component={Import} />
       <Route path="/article/new" component={CreateArticlePage} />
       <Route path="/article/:id" component={ArticlePage} />
       <Route path="/analysis/:articleId/:type" component={AnalysisDashboard} />
