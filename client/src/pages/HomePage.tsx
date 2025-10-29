@@ -54,7 +54,8 @@ export default function HomePage() {
   const importMutation = useMutation({
     mutationFn: async (title: string) => {
       const res = await apiRequest('POST', '/api/wikipedia/import', { title });
-      return await res.json();
+      const data = await res.json();
+      return data;
     },
     onSuccess: (data: any) => {
       toast({
@@ -69,10 +70,25 @@ export default function HomePage() {
     onError: (error: any, title: string) => {
       const message = error.message || "Failed to import article";
       
-      if (message.includes("already exists")) {
+      if (message.includes("already exists") || message.includes("409")) {
+        toast({
+          title: "Opening article",
+          description: `"${title}" is already in your encyclopedia.`,
+        });
+        
         const existingArticle = articles?.find(a => a.title.toLowerCase() === title.toLowerCase());
         if (existingArticle) {
           setLocation(`/article/${existingArticle.id}`);
+        } else {
+          queryClient.invalidateQueries({ queryKey: ['/api/articles'] }).then(() => {
+            setTimeout(() => {
+              const updatedArticles = queryClient.getQueryData<Article[]>(['/api/articles']);
+              const found = updatedArticles?.find(a => a.title.toLowerCase() === title.toLowerCase());
+              if (found) {
+                setLocation(`/article/${found.id}`);
+              }
+            }, 100);
+          });
         }
       } else {
         toast({
