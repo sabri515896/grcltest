@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Article } from "@shared/schema";
 import { SearchBar } from "@/components/SearchBar";
@@ -95,6 +95,41 @@ export default function HomePage() {
       }
     },
   });
+
+  // Silent bulk import mutation - runs in background without UI feedback
+  const bulkImportMutation = useMutation({
+    mutationFn: async (titles: string[]) => {
+      const res = await apiRequest('POST', '/api/wikipedia/bulk-import', { titles });
+      return await res.json();
+    },
+    onSuccess: () => {
+      // Silently refresh articles list
+      queryClient.invalidateQueries({ queryKey: ['/api/articles'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+    },
+    onError: () => {
+      // Silent failure - no user notification
+    },
+  });
+
+  // Track processed search queries to avoid duplicate imports
+  const processedQueries = useRef<Set<string>>(new Set());
+
+  // Auto-import Wikipedia search results in the background
+  useEffect(() => {
+    if (wikipediaResults && wikipediaResults.length > 0 && searchQuery) {
+      const queryKey = searchQuery.toLowerCase().trim();
+      
+      // Only import once per unique search query
+      if (!processedQueries.current.has(queryKey)) {
+        processedQueries.current.add(queryKey);
+        
+        // Extract titles and trigger silent bulk import
+        const titles = wikipediaResults.map(result => result.title);
+        bulkImportMutation.mutate(titles);
+      }
+    }
+  }, [wikipediaResults, searchQuery]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
