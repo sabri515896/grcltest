@@ -180,10 +180,10 @@ export default function HomePage() {
             </h2>
             <p className="text-muted-foreground">
               {searchQuery ? (
-                <>
-                  {filteredArticles.length} local result{filteredArticles.length !== 1 ? 's' : ''}
-                  {showWikipediaResults && hasWikipediaResults && ` • ${wikipediaResults.length} from Wikipedia`}
-                </>
+                (() => {
+                  const totalResults = filteredArticles.length + (hasWikipediaResults ? wikipediaResults.length : 0);
+                  return `${totalResults} result${totalResults !== 1 ? 's' : ''}`;
+                })()
               ) : (
                 `${filteredArticles.length} article${filteredArticles.length !== 1 ? 's' : ''} in your encyclopedia`
               )}
