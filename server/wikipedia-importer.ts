@@ -236,6 +236,73 @@ export class WikipediaImporter {
     const wikiArticle = await this.fetchArticle(title);
     return this.prepareForImport(wikiArticle);
   }
+
+  async bulkImportArticles(
+    titles: string[], 
+    existingTitles: string[] = [],
+    concurrency: number = 3
+  ): Promise<BulkImportResult> {
+    const results: BulkImportResult = {
+      successful: [],
+      failed: [],
+      skipped: [],
+      total: titles.length,
+    };
+
+    // Filter out duplicates and existing articles
+    const uniqueTitles = Array.from(new Set(titles));
+    const titlesToImport: string[] = [];
+    
+    for (const title of uniqueTitles) {
+      const titleLower = title.toLowerCase().trim();
+      if (!titleLower) continue;
+      
+      if (existingTitles.some(existing => existing.toLowerCase() === titleLower)) {
+        results.skipped.push({
+          title,
+          reason: 'Already exists in encyclopedia'
+        });
+      } else {
+        titlesToImport.push(title);
+      }
+    }
+
+    // Process articles in batches with concurrency limit
+    const processArticle = async (title: string): Promise<void> => {
+      try {
+        const articleData = await this.importArticle(title);
+        results.successful.push({
+          title,
+          data: articleData
+        });
+      } catch (error: any) {
+        results.failed.push({
+          title,
+          error: error.message || 'Unknown error'
+        });
+      }
+    };
+
+    // Process with concurrency limit
+    for (let i = 0; i < titlesToImport.length; i += concurrency) {
+      const batch = titlesToImport.slice(i, i + concurrency);
+      await Promise.all(batch.map(processArticle));
+      
+      // Small delay between batches to be nice to Wikipedia's API
+      if (i + concurrency < titlesToImport.length) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+    }
+
+    return results;
+  }
+}
+
+export interface BulkImportResult {
+  successful: Array<{ title: string; data: InsertArticle }>;
+  failed: Array<{ title: string; error: string }>;
+  skipped: Array<{ title: string; reason: string }>;
+  total: number;
 }
 
 export const wikipediaImporter = new WikipediaImporter();
