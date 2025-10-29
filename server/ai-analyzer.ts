@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import { GoogleGenAI } from "@google/genai";
 import { 
   Article, 
   FactCheckResult, 
@@ -7,8 +7,10 @@ import {
   UpdatesResult 
 } from "@shared/schema";
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// DON'T DELETE THIS COMMENT
+// Using Gemini AI blueprint - gemini-2.5-flash-lite model for low latency
+// This API key is from Gemini Developer API Key, not vertex AI API Key
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 export class AIAnalyzer {
   async analyzeFactCheck(article: Article): Promise<FactCheckResult> {
@@ -29,23 +31,16 @@ Respond with JSON containing:
 Make the analysis realistic and thorough. For each claim, provide 2-3 credible sources with reliability scores.`;
 
     try {
-      const response = await openai.chat.completions.create({
-        model: "gpt-5",
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert fact-checker and research analyst. Provide detailed, accurate fact-checking analysis in JSON format."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        response_format: { type: "json_object" },
-        max_completion_tokens: 4096,
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash-lite",
+        config: {
+          systemInstruction: "You are an expert fact-checker and research analyst. Provide detailed, accurate fact-checking analysis in JSON format.",
+          responseMimeType: "application/json",
+        },
+        contents: prompt,
       });
 
-      const result = JSON.parse(response.choices[0].message.content || "{}");
+      const result = JSON.parse(response.text || "{}");
       return {
         type: 'fact-check',
         ...result
@@ -73,23 +68,16 @@ Respond with JSON containing:
 Be thorough and identify any potentially controversial or biased language.`;
 
     try {
-      const response = await openai.chat.completions.create({
-        model: "gpt-5",
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert in detecting bias, controversy, and disputed topics in written content. Provide detailed analysis in JSON format."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        response_format: { type: "json_object" },
-        max_completion_tokens: 4096,
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash-lite",
+        config: {
+          systemInstruction: "You are an expert in detecting bias, controversy, and disputed topics in written content. Provide detailed analysis in JSON format.",
+          responseMimeType: "application/json",
+        },
+        contents: prompt,
       });
 
-      const result = JSON.parse(response.choices[0].message.content || "{}");
+      const result = JSON.parse(response.text || "{}");
       return {
         type: 'controversy',
         ...result
@@ -118,23 +106,16 @@ Respond with JSON containing:
 Provide detailed quality metrics based on the content.`;
 
     try {
-      const response = await openai.chat.completions.create({
-        model: "gpt-5",
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert content quality analyst. Evaluate articles across readability, completeness, citations, and structure. Provide detailed metrics in JSON format."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        response_format: { type: "json_object" },
-        max_completion_tokens: 4096,
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash-lite",
+        config: {
+          systemInstruction: "You are an expert content quality analyst. Evaluate articles across readability, completeness, citations, and structure. Provide detailed metrics in JSON format.",
+          responseMimeType: "application/json",
+        },
+        contents: prompt,
       });
 
-      const result = JSON.parse(response.choices[0].message.content || "{}");
+      const result = JSON.parse(response.text || "{}");
       return {
         type: 'quality',
         ...result
@@ -160,23 +141,16 @@ Respond with JSON containing:
 Provide 3-5 realistic recent developments from credible sources. Use recent dates (within the last week).`;
 
     try {
-      const response = await openai.chat.completions.create({
-        model: "gpt-5",
-        messages: [
-          {
-            role: "system",
-            content: "You are a news analyst who identifies recent developments related to topics. Generate realistic recent news items with proper sources and dates. Provide analysis in JSON format."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        response_format: { type: "json_object" },
-        max_completion_tokens: 4096,
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash-lite",
+        config: {
+          systemInstruction: "You are a news analyst who identifies recent developments related to topics. Generate realistic recent news items with proper sources and dates. Provide analysis in JSON format.",
+          responseMimeType: "application/json",
+        },
+        contents: prompt,
       });
 
-      const result = JSON.parse(response.choices[0].message.content || "{}");
+      const result = JSON.parse(response.text || "{}");
       return {
         type: 'updates',
         ...result
