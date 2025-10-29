@@ -228,7 +228,6 @@ export class WikipediaImporter {
       citationCount: wikiArticle.citationCount,
       isDisambiguation: wikiArticle.title.toLowerCase().includes('disambiguation'),
       infoboxType: null,
-      lastModified: wikiArticle.lastModified,
       qualityScore,
     };
   }

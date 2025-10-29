@@ -32,6 +32,7 @@ export const analyses = pgTable("analyses", {
 export const insertArticleSchema = createInsertSchema(articles).omit({
   id: true,
   createdAt: true,
+  lastModified: true,
 });
 
 export const insertAnalysisSchema = createInsertSchema(analyses).omit({
