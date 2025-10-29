@@ -217,6 +217,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk import Wikipedia articles
+  app.post("/api/wikipedia/bulk-import", async (req, res) => {
+    try {
+      const { titles } = req.body;
+
+      if (!titles || !Array.isArray(titles) || titles.length === 0) {
+        return res.status(400).json({ error: 'Array of article titles required' });
+      }
+
+      // Get existing articles to check for duplicates
+      const articles = await storage.getArticles();
+      const existingTitles = articles.map(a => a.title);
+
+      // Bulk import from Wikipedia
+      const results = await wikipediaImporter.bulkImportArticles(titles, existingTitles);
+
+      // Save all successful imports to database
+      const savedArticles: any[] = [];
+      for (const success of results.successful) {
+        try {
+          const article = await storage.createArticle(success.data);
+          savedArticles.push(article);
+        } catch (error: any) {
+          console.error(`Error saving article "${success.title}":`, error);
+          // Move from successful to failed
+          results.failed.push({
+            title: success.title,
+            error: 'Failed to save to database'
+          });
+        }
+      }
+
+      // Update successful count to only include saved articles
+      results.successful = results.successful.filter(s => 
+        savedArticles.some(a => a.title === s.title)
+      );
+
+      res.status(200).json({
+        ...results,
+        savedCount: savedArticles.length,
+        articles: savedArticles
+      });
+    } catch (error: any) {
+      console.error('Error bulk importing Wikipedia articles:', error);
+      res.status(500).json({ 
+        error: 'Failed to bulk import articles',
+        message: error.message 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
