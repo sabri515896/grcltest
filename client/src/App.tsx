@@ -7,6 +7,7 @@ import HomePage from "@/pages/HomePage";
 import ArticlePage from "@/pages/ArticlePage";
 import CreateArticlePage from "@/pages/CreateArticlePage";
 import AnalysisDashboard from "@/pages/AnalysisDashboard";
+import BulkImportPage from "@/pages/BulkImportPage";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/article/new" component={CreateArticlePage} />
       <Route path="/article/:id" component={ArticlePage} />
       <Route path="/analysis/:articleId/:type" component={AnalysisDashboard} />
+      <Route path="/admin/bulk-import" component={BulkImportPage} />
       <Route component={NotFound} />
     </Switch>
   );
