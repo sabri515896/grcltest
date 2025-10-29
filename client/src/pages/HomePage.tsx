@@ -144,7 +144,7 @@ export default function HomePage() {
       </div>
 
       {/* Stats Section */}
-      {stats && (
+      {stats && !searchQuery && (
         <div className="border-b bg-card/50">
           <div className="max-w-7xl mx-auto px-6 py-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
