@@ -240,11 +240,6 @@ export default function HomePage() {
                             <p className="text-sm text-muted-foreground line-clamp-3">
                               {result.description}
                             </p>
-                            <div className="pt-2">
-                              <Badge variant="outline" className="text-xs">
-                                Click to view
-                              </Badge>
-                            </div>
                           </div>
                         </CardContent>
                       </Card>
