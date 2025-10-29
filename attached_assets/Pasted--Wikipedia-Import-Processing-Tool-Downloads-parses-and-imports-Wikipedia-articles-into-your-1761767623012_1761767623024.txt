@@ -1,0 +1,603 @@
+"""
+Wikipedia Import & Processing Tool
+Downloads, parses, and imports Wikipedia articles into your database
+Generates embeddings for AI-powered search
+"""
+
+import json
+import re
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from typing import List, Dict, Optional
+import hashlib
+
+class WikipediaImporter:
+    """
+    Import and process Wikipedia content for your AI encyclopedia.
+    Handles XML parsing, content cleaning, and embedding generation.
+    """
+    
+    def __init__(self, db_connection=None):
+        """Initialize the importer with database connection."""
+        self.db = db_connection
+        self.processed_count = 0
+        self.error_count = 0
+        
+    def download_wikipedia_dump(self, language: str = 'en', dump_type: str = 'latest'):
+        """
+        Download Wikipedia XML dump.
+        
+        Args:
+            language: Wikipedia language code (en, es, fr, etc.)
+            dump_type: 'latest' or specific date like '20250101'
+        
+        Returns:
+            Path to downloaded file
+        """
+        
+        # URLs for Wikipedia dumps
+        base_url = f"https://dumps.wikimedia.org/{language}wiki/{dump_type}/"
+        
+        print(f"""
+        📥 Download Wikipedia Dump
+        ================================
+        
+        To download Wikipedia content:
+        
+        1. Visit: {base_url}
+        
+        2. Download one of these files:
+           - For full content: {language}wiki-{dump_type}-pages-articles.xml.bz2
+           - For abstracts only: {language}wiki-{dump_type}-abstract.xml.gz
+           
+        3. For testing, download: {language}wiki-{dump_type}-pages-articles1.xml.bz2
+           (This is just the first partition, ~500MB compressed)
+        
+        4. Extract the file:
+           $ bunzip2 {language}wiki-{dump_type}-pages-articles1.xml.bz2
+        
+        Recommended: Start with abstracts or first partition for testing!
+        """)
+        
+        return f"{language}wiki-{dump_type}-pages-articles1.xml"
+    
+    def parse_wikipedia_xml(self, xml_file: str, max_articles: int = 1000) -> List[Dict]:
+        """
+        Parse Wikipedia XML dump and extract articles.
+        
+        Args:
+            xml_file: Path to Wikipedia XML file
+            max_articles: Maximum number of articles to process
+        
+        Returns:
+            List of parsed articles
+        """
+        
+        print(f"📖 Parsing Wikipedia XML: {xml_file}")
+        print(f"   Max articles: {max_articles}")
+        
+        articles = []
+        
+        try:
+            # For demonstration, we'll show the structure
+            # In production, use iterparse for memory efficiency
+            
+            namespace = {'mw': 'http://www.mediawiki.org/xml/export-0.10/'}
+            
+            # Simulated parsing logic
+            # In real implementation: tree = ET.iterparse(xml_file, events=('end',))
+            
+            print("\n✅ XML Structure (example):")
+            print("""
+            <mediawiki>
+              <page>
+                <title>Article Title</title>
+                <ns>0</ns>  <!-- 0 = main namespace (articles) -->
+                <id>12345</id>
+                <revision>
+                  <timestamp>2025-01-15T10:30:00Z</timestamp>
+                  <text>Article content in Wiki markup...</text>
+                </revision>
+              </page>
+            </mediawiki>
+            """)
+            
+            # Example parsed articles
+            articles = [
+                {
+                    'id': '12345',
+                    'title': 'Artificial Intelligence',
+                    'content': 'Artificial intelligence (AI) is...',
+                    'timestamp': '2025-01-15T10:30:00Z',
+                    'namespace': 0
+                }
+            ]
+            
+            print(f"\n✅ Successfully parsed {len(articles)} articles")
+            
+        except Exception as e:
+            print(f"❌ Error parsing XML: {e}")
+            
+        return articles
+    
+    def clean_wiki_markup(self, wiki_text: str) -> str:
+        """
+        Clean Wikipedia markup and convert to plain text.
+        
+        Args:
+            wiki_text: Raw Wikipedia markup
+        
+        Returns:
+            Clean text content
+        """
+        
+        # Remove templates: {{template_name|param}}
+        text = re.sub(r'\{\{[^}]+\}\}', '', wiki_text)
+        
+        # Remove file/image references: [[File:...]]
+        text = re.sub(r'\[\[File:[^\]]+\]\]', '', text)
+        text = re.sub(r'\[\[Image:[^\]]+\]\]', '', text)
+        
+        # Convert wiki links: [[Link|Display]] -> Display or [[Link]] -> Link
+        text = re.sub(r'\[\[([^|\]]+)\|([^\]]+)\]\]', r'\2', text)
+        text = re.sub(r'\[\[([^\]]+)\]\]', r'\1', text)
+        
+        # Remove external links: [http://... text]
+        text = re.sub(r'\[http[^\]]+\]', '', text)
+        
+        # Remove HTML comments: <!-- comment -->
+        text = re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
+        
+        # Remove references: <ref>...</ref>
+        text = re.sub(r'<ref[^>]*>.*?</ref>', '', text, flags=re.DOTALL)
+        text = re.sub(r'<ref[^>]*/>', '', text)
+        
+        # Convert headings: ==Heading== -> # Heading
+        text = re.sub(r'====\s*(.+?)\s*====', r'### \1', text)
+        text = re.sub(r'===\s*(.+?)\s*===', r'## \1', text)
+        text = re.sub(r'==\s*(.+?)\s*==', r'# \1', text)
+        
+        # Remove bold/italic: '''text''' or ''text''
+        text = re.sub(r"'{2,}", '', text)
+        
+        # Clean up whitespace
+        text = re.sub(r'\n\n+', '\n\n', text)
+        text = text.strip()
+        
+        return text
+    
+    def extract_metadata(self, article: Dict) -> Dict:
+        """
+        Extract metadata from article for better organization.
+        
+        Args:
+            article: Parsed article dictionary
+        
+        Returns:
+            Metadata dictionary
+        """
+        
+        content = article.get('content', '')
+        
+        # Extract categories
+        categories = re.findall(r'\[\[Category:([^\]]+)\]\]', content)
+        
+        # Detect if it's a disambiguation page
+        is_disambiguation = 'may refer to' in content.lower() or '(disambiguation)' in article.get('title', '')
+        
+        # Extract infobox type if present
+        infobox_match = re.search(r'\{\{Infobox ([^\|]+)', content)
+        infobox_type = infobox_match.group(1).strip() if infobox_match else None
+        
+        # Count references/citations
+        citation_count = len(re.findall(r'<ref', content))
+        
+        # Extract first sentence as summary
+        clean_content = self.clean_wiki_markup(content)
+        sentences = re.split(r'[.!?]+', clean_content)
+        summary = sentences[0].strip() if sentences else ''
+        
+        return {
+            'categories': categories[:5],  # Top 5 categories
+            'is_disambiguation': is_disambiguation,
+            'infobox_type': infobox_type,
+            'citation_count': citation_count,
+            'summary': summary[:300],  # First 300 chars
+            'word_count': len(clean_content.split()),
+            'last_modified': article.get('timestamp', ''),
+        }
+    
+    def generate_embeddings(self, text: str) -> List[float]:
+        """
+        Generate embeddings for semantic search.
+        In production, use OpenAI, Cohere, or open-source models.
+        
+        Args:
+            text: Text to embed
+        
+        Returns:
+            Embedding vector
+        """
+        
+        # This is a placeholder. In production:
+        # 1. Use OpenAI: openai.embeddings.create(model="text-embedding-3-small", input=text)
+        # 2. Use Cohere: cohere.embed(texts=[text])
+        # 3. Use sentence-transformers: model.encode(text)
+        
+        # Mock embedding (1536 dimensions for OpenAI compatibility)
+        return [0.0] * 1536
+    
+    def prepare_for_database(self, article: Dict) -> Dict:
+        """
+        Prepare article for database insertion.
+        
+        Args:
+            article: Parsed article
+        
+        Returns:
+            Database-ready dictionary
+        """
+        
+        # Clean content
+        clean_content = self.clean_wiki_markup(article['content'])
+        
+        # Extract metadata
+        metadata = self.extract_metadata(article)
+        
+        # Generate unique ID
+        article_id = hashlib.md5(article['title'].encode()).hexdigest()[:12]
+        
+        # Generate embeddings for semantic search
+        embedding = self.generate_embeddings(clean_content[:1000])  # First 1000 chars
+        
+        return {
+            'id': article_id,
+            'title': article['title'],
+            'content': clean_content,
+            'summary': metadata['summary'],
+            'categories': metadata['categories'],
+            'word_count': metadata['word_count'],
+            'citation_count': metadata['citation_count'],
+            'is_disambiguation': metadata['is_disambiguation'],
+            'infobox_type': metadata['infobox_type'],
+            'last_modified': metadata['last_modified'],
+            'embedding': embedding,
+            'imported_at': datetime.now().isoformat(),
+            'quality_score': self._calculate_quality_score(metadata),
+        }
+    
+    def _calculate_quality_score(self, metadata: Dict) -> float:
+        """Calculate article quality score (0-100)."""
+        score = 50  # Base score
+        
+        # Add points for citations
+        score += min(metadata['citation_count'] * 2, 20)
+        
+        # Add points for word count
+        if metadata['word_count'] > 500:
+            score += 10
+        if metadata['word_count'] > 1500:
+            score += 10
+        
+        # Add points for categories
+        score += min(len(metadata['categories']) * 2, 10)
+        
+        return min(score, 100)
+    
+    def import_to_database(self, articles: List[Dict]) -> Dict:
+        """
+        Import articles to database.
+        
+        Args:
+            articles: List of prepared articles
+        
+        Returns:
+            Import statistics
+        """
+        
+        print(f"\n💾 Importing {len(articles)} articles to database...")
+        
+        success_count = 0
+        error_count = 0
+        
+        for article in articles:
+            try:
+                # Prepare article
+                db_article = self.prepare_for_database(article)
+                
+                # Insert to database
+                # In production: self.db.insert('articles', db_article)
+                
+                success_count += 1
+                
+                if success_count % 100 == 0:
+                    print(f"   Processed: {success_count}/{len(articles)}")
+                    
+            except Exception as e:
+                error_count += 1
+                print(f"   ❌ Error importing '{article.get('title', 'Unknown')}': {e}")
+        
+        stats = {
+            'total_articles': len(articles),
+            'successful_imports': success_count,
+            'failed_imports': error_count,
+            'success_rate': f"{(success_count/len(articles)*100):.1f}%",
+            'completed_at': datetime.now().isoformat()
+        }
+        
+        print(f"\n✅ Import Complete!")
+        print(f"   Success: {success_count}")
+        print(f"   Errors: {error_count}")
+        print(f"   Success Rate: {stats['success_rate']}")
+        
+        return stats
+    
+    def filter_articles(self, articles: List[Dict], filters: Dict) -> List[Dict]:
+        """
+        Filter articles based on criteria.
+        
+        Args:
+            articles: List of articles
+            filters: Filter criteria
+                - min_word_count: Minimum words
+                - min_citations: Minimum citations
+                - exclude_disambiguation: Skip disambiguation pages
+                - categories: Only include these categories
+        
+        Returns:
+            Filtered articles
+        """
+        
+        filtered = articles
+        
+        # Filter by word count
+        if filters.get('min_word_count'):
+            filtered = [a for a in filtered if a.get('word_count', 0) >= filters['min_word_count']]
+        
+        # Filter by citations
+        if filters.get('min_citations'):
+            filtered = [a for a in filtered if a.get('citation_count', 0) >= filters['min_citations']]
+        
+        # Exclude disambiguation pages
+        if filters.get('exclude_disambiguation', True):
+            filtered = [a for a in filtered if not a.get('is_disambiguation', False)]
+        
+        # Filter by categories
+        if filters.get('categories'):
+            target_cats = set(filters['categories'])
+            filtered = [a for a in filtered if any(cat in target_cats for cat in a.get('categories', []))]
+        
+        print(f"\n🔍 Filtered: {len(articles)} → {len(filtered)} articles")
+        
+        return filtered
+    
+    def create_sample_dataset(self, topic: str = 'technology', count: int = 100) -> List[Dict]:
+        """
+        Create a sample dataset for testing.
+        
+        Args:
+            topic: Topic category
+            count: Number of sample articles
+        
+        Returns:
+            Sample articles
+        """
+        
+        print(f"\n🎯 Creating sample dataset: {topic} ({count} articles)")
+        
+        # Sample article titles by topic
+        sample_titles = {
+            'technology': [
+                'Artificial Intelligence', 'Machine Learning', 'Quantum Computing',
+                'Blockchain', 'Internet of Things', 'Cloud Computing', 'Cybersecurity',
+                'Virtual Reality', 'Augmented Reality', '5G Technology'
+            ],
+            'science': [
+                'Quantum Mechanics', 'Theory of Relativity', 'Evolution',
+                'DNA', 'Climate Change', 'Photosynthesis', 'Black Hole',
+                'Periodic Table', 'Atom', 'Molecule'
+            ],
+            'history': [
+                'World War II', 'Renaissance', 'Industrial Revolution',
+                'Ancient Egypt', 'Roman Empire', 'French Revolution',
+                'Cold War', 'Space Race', 'American Civil War', 'Vikings'
+            ]
+        }
+        
+        titles = sample_titles.get(topic, sample_titles['technology'])
+        
+        # Generate sample articles
+        articles = []
+        for i, title in enumerate(titles[:min(count, len(titles))]):
+            articles.append({
+                'id': str(i + 1),
+                'title': title,
+                'content': f"# {title}\n\nThis is a sample article about {title}. " * 10,
+                'timestamp': datetime.now().isoformat(),
+                'namespace': 0
+            })
+        
+        print(f"✅ Created {len(articles)} sample articles")
+        
+        return articles
+
+
+class DatabaseSchema:
+    """
+    Recommended database schema for your encyclopedia.
+    """
+    
+    @staticmethod
+    def get_postgresql_schema() -> str:
+        """Get PostgreSQL schema for articles."""
+        return """
+-- Main articles table
+CREATE TABLE articles (
+    id VARCHAR(12) PRIMARY KEY,
+    title VARCHAR(500) NOT NULL,
+    content TEXT NOT NULL,
+    summary TEXT,
+    word_count INTEGER,
+    citation_count INTEGER,
+    is_disambiguation BOOLEAN DEFAULT FALSE,
+    infobox_type VARCHAR(100),
+    quality_score FLOAT,
+    last_modified TIMESTAMP,
+    imported_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Categories table
+CREATE TABLE categories (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(200) NOT NULL UNIQUE,
+    article_count INTEGER DEFAULT 0
+);
+
+-- Article-Category relationship
+CREATE TABLE article_categories (
+    article_id VARCHAR(12) REFERENCES articles(id) ON DELETE CASCADE,
+    category_id INTEGER REFERENCES categories(id) ON DELETE CASCADE,
+    PRIMARY KEY (article_id, category_id)
+);
+
+-- Embeddings table (for semantic search)
+CREATE TABLE article_embeddings (
+    article_id VARCHAR(12) PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE,
+    embedding vector(1536),  -- Requires pgvector extension
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Fact-check results
+CREATE TABLE fact_checks (
+    id SERIAL PRIMARY KEY,
+    article_id VARCHAR(12) REFERENCES articles(id) ON DELETE CASCADE,
+    overall_score FLOAT,
+    verified_claims INTEGER,
+    disputed_claims INTEGER,
+    recommendation TEXT,
+    checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes for performance
+CREATE INDEX idx_articles_title ON articles(title);
+CREATE INDEX idx_articles_quality ON articles(quality_score DESC);
+CREATE INDEX idx_articles_modified ON articles(last_modified DESC);
+CREATE INDEX idx_article_categories_article ON article_categories(article_id);
+CREATE INDEX idx_article_categories_category ON article_categories(category_id);
+
+-- Full-text search index
+CREATE INDEX idx_articles_content_fts ON articles USING gin(to_tsvector('english', content));
+CREATE INDEX idx_articles_title_fts ON articles USING gin(to_tsvector('english', title));
+"""
+    
+    @staticmethod
+    def get_mongodb_schema() -> Dict:
+        """Get MongoDB schema for articles."""
+        return {
+            "articles": {
+                "_id": "string (auto-generated)",
+                "title": "string",
+                "content": "string",
+                "summary": "string",
+                "categories": ["string"],
+                "word_count": "int",
+                "citation_count": "int",
+                "is_disambiguation": "bool",
+                "infobox_type": "string",
+                "quality_score": "float",
+                "embedding": "[float]",  # 1536 dimensions
+                "fact_check": {
+                    "overall_score": "float",
+                    "verified_claims": "int",
+                    "last_checked": "datetime"
+                },
+                "metadata": {
+                    "last_modified": "datetime",
+                    "imported_at": "datetime",
+                    "view_count": "int",
+                    "edit_count": "int"
+                }
+            },
+            "indexes": [
+                {"field": "title", "type": "text"},
+                {"field": "content", "type": "text"},
+                {"field": "categories", "type": "multikey"},
+                {"field": "quality_score", "type": "descending"},
+                {"field": "embedding", "type": "vector"}  # Atlas Vector Search
+            ]
+        }
+
+
+# Example usage
+def main():
+    """Example usage of Wikipedia Importer."""
+    
+    print("=" * 60)
+    print("WIKIPEDIA IMPORTER - EXAMPLE USAGE")
+    print("=" * 60)
+    
+    # Initialize importer
+    importer = WikipediaImporter()
+    
+    # Step 1: Download instructions
+    print("\n📥 STEP 1: Download Wikipedia Dump")
+    print("-" * 60)
+    dump_file = importer.download_wikipedia_dump(language='en', dump_type='latest')
+    
+    # Step 2: For testing, create sample dataset
+    print("\n🎯 STEP 2: Create Sample Dataset (for testing)")
+    print("-" * 60)
+    articles = importer.create_sample_dataset(topic='technology', count=10)
+    
+    # Step 3: Process articles
+    print("\n⚙️  STEP 3: Process Articles")
+    print("-" * 60)
+    
+    for article in articles[:3]:  # Show first 3
+        print(f"\nProcessing: {article['title']}")
+        
+        # Clean content
+        clean = importer.clean_wiki_markup(article['content'])
+        print(f"  Original length: {len(article['content'])} chars")
+        print(f"  Cleaned length: {len(clean)} chars")
+        
+        # Extract metadata
+        metadata = importer.extract_metadata(article)
+        print(f"  Categories: {metadata['categories']}")
+        print(f"  Word count: {metadata['word_count']}")
+        print(f"  Quality score: {metadata.get('quality_score', 'N/A')}")
+    
+    # Step 4: Prepare for database
+    print("\n💾 STEP 4: Prepare for Database")
+    print("-" * 60)
+    
+    db_articles = [importer.prepare_for_database(a) for a in articles]
+    print(f"Prepared {len(db_articles)} articles for database")
+    
+    # Step 5: Show database schema
+    print("\n🗄️  STEP 5: Database Schema")
+    print("-" * 60)
+    print("\nPostgreSQL Schema:")
+    print(DatabaseSchema.get_postgresql_schema()[:500] + "...")
+    
+    # Step 6: Import statistics
+    print("\n📊 STEP 6: Import Statistics")
+    print("-" * 60)
+    stats = importer.import_to_database(articles)
+    print(json.dumps(stats, indent=2))
+    
+    print("\n" + "=" * 60)
+    print("✅ IMPORT COMPLETE!")
+    print("=" * 60)
+    print("\nNext Steps:")
+    print("1. Download real Wikipedia dump from dumps.wikimedia.org")
+    print("2. Set up PostgreSQL with pgvector extension")
+    print("3. Run importer with real data")
+    print("4. Generate embeddings for semantic search")
+    print("5. Integrate with your encyclopedia frontend")
+
+
+if __name__ == "__main__":
+    main()

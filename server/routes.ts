@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { aiAnalyzer } from "./ai-analyzer";
+import { wikipediaImporter } from "./wikipedia-importer";
 import { insertArticleSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -154,6 +155,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error running analysis:', error);
       res.status(500).json({ 
         error: 'Failed to run analysis',
+        message: error.message 
+      });
+    }
+  });
+
+  // Search Wikipedia articles
+  app.get("/api/wikipedia/search", async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      const limit = parseInt(req.query.limit as string) || 10;
+
+      if (!query) {
+        return res.status(400).json({ error: 'Query parameter required' });
+      }
+
+      const results = await wikipediaImporter.searchArticles(query, limit);
+      res.json(results);
+    } catch (error: any) {
+      console.error('Error searching Wikipedia:', error);
+      res.status(500).json({ 
+        error: 'Failed to search Wikipedia',
+        message: error.message 
+      });
+    }
+  });
+
+  // Import Wikipedia article
+  app.post("/api/wikipedia/import", async (req, res) => {
+    try {
+      const { title } = req.body;
+
+      if (!title) {
+        return res.status(400).json({ error: 'Article title required' });
+      }
+
+      // Check if article already exists
+      const articles = await storage.getArticles();
+      const existing = articles.find(a => a.title.toLowerCase() === title.toLowerCase());
+      
+      if (existing) {
+        return res.status(409).json({ 
+          error: 'Article already exists',
+          articleId: existing.id 
+        });
+      }
+
+      // Import from Wikipedia
+      const articleData = await wikipediaImporter.importArticle(title);
+      
+      // Save to database
+      const article = await storage.createArticle(articleData);
+      
+      res.status(201).json(article);
+    } catch (error: any) {
+      console.error('Error importing Wikipedia article:', error);
+      res.status(500).json({ 
+        error: 'Failed to import article',
         message: error.message 
       });
     }

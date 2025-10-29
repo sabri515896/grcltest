@@ -93,11 +93,18 @@ export default function HomePage() {
               {filteredArticles.length} article{filteredArticles.length !== 1 ? 's' : ''} found
             </p>
           </div>
-          <Link href="/article/new">
-            <Button data-testid="button-create-article">
-              Create Article
-            </Button>
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/import">
+              <Button variant="outline" data-testid="button-import-wikipedia">
+                Import from Wikipedia
+              </Button>
+            </Link>
+            <Link href="/article/new">
+              <Button data-testid="button-create-article">
+                Create Article
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {isLoading ? (
