@@ -1,15 +1,28 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Article } from "@shared/schema";
 import { SearchBar } from "@/components/SearchBar";
 import { ArticleCard } from "@/components/ArticleCard";
-import { Sparkles, TrendingUp, Shield, BookOpen } from "lucide-react";
+import { Sparkles, TrendingUp, Shield, BookOpen, Loader2, Globe } from "lucide-react";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Link, useLocation } from "wouter";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+interface WikipediaSearchResult {
+  title: string;
+  description: string;
+  thumbnail?: string;
+  pageid: number;
+}
 
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
 
   const { data: articles, isLoading } = useQuery<Article[]>({
     queryKey: ['/api/articles'],
@@ -23,14 +36,74 @@ export default function HomePage() {
     queryKey: ['/api/stats'],
   });
 
+  const { data: wikipediaResults, isLoading: isSearchingWikipedia } = useQuery<WikipediaSearchResult[]>({
+    queryKey: ['/api/wikipedia/search', searchQuery],
+    enabled: searchQuery.length > 0,
+    queryFn: async () => {
+      const res = await fetch(`/api/wikipedia/search?q=${encodeURIComponent(searchQuery)}&limit=10`, {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const text = (await res.text()) || res.statusText;
+        throw new Error(`${res.status}: ${text}`);
+      }
+      return await res.json();
+    },
+  });
+
+  const importMutation = useMutation({
+    mutationFn: async (title: string) => {
+      const res = await apiRequest('POST', '/api/wikipedia/import', { title });
+      return await res.json();
+    },
+    onSuccess: (data: any) => {
+      toast({
+        title: "Article imported!",
+        description: `"${data.title}" has been added to your encyclopedia.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/articles'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      
+      setLocation(`/article/${data.id}`);
+    },
+    onError: (error: any, title: string) => {
+      const message = error.message || "Failed to import article";
+      
+      if (message.includes("already exists")) {
+        const existingArticle = articles?.find(a => a.title.toLowerCase() === title.toLowerCase());
+        if (existingArticle) {
+          setLocation(`/article/${existingArticle.id}`);
+        }
+      } else {
+        toast({
+          title: "Import failed",
+          description: message,
+          variant: "destructive",
+        });
+      }
+    },
+  });
+
   const handleSearch = (query: string) => {
     setSearchQuery(query);
+  };
+
+  const handleWikipediaClick = (title: string) => {
+    const existingArticle = articles?.find(a => a.title.toLowerCase() === title.toLowerCase());
+    if (existingArticle) {
+      setLocation(`/article/${existingArticle.id}`);
+    } else {
+      importMutation.mutate(title);
+    }
   };
 
   const filteredArticles = articles?.filter(article =>
     article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     article.summary.toLowerCase().includes(searchQuery.toLowerCase())
   ) || [];
+
+  const showWikipediaResults = searchQuery && filteredArticles.length === 0 && !isSearchingWikipedia;
+  const hasWikipediaResults = wikipediaResults && wikipediaResults.length > 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -48,7 +121,7 @@ export default function HomePage() {
               AI-powered encyclopedia with advanced fact-checking, controversy detection, and quality analysis
             </p>
             <div className="flex justify-center pt-4">
-              <SearchBar onSearch={handleSearch} placeholder="Search for any topic..." />
+              <SearchBar onSearch={handleSearch} placeholder="Search articles or discover from Wikipedia..." />
             </div>
           </div>
         </div>
@@ -90,15 +163,17 @@ export default function HomePage() {
               {searchQuery ? 'Search Results' : 'Featured Articles'}
             </h2>
             <p className="text-muted-foreground">
-              {filteredArticles.length} article{filteredArticles.length !== 1 ? 's' : ''} found
+              {searchQuery ? (
+                <>
+                  {filteredArticles.length} local result{filteredArticles.length !== 1 ? 's' : ''}
+                  {showWikipediaResults && hasWikipediaResults && ` • ${wikipediaResults.length} from Wikipedia`}
+                </>
+              ) : (
+                `${filteredArticles.length} article${filteredArticles.length !== 1 ? 's' : ''} in your encyclopedia`
+              )}
             </p>
           </div>
           <div className="flex gap-2">
-            <Link href="/import">
-              <Button variant="outline" data-testid="button-import-wikipedia">
-                Import from Wikipedia
-              </Button>
-            </Link>
             <Link href="/article/new">
               <Button data-testid="button-create-article">
                 Create Article
@@ -117,29 +192,118 @@ export default function HomePage() {
               />
             ))}
           </div>
-        ) : filteredArticles.length === 0 ? (
-          <div className="text-center py-24">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
-              <BookOpen className="h-8 w-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-xl font-semibold mb-2">No articles found</h3>
-            <p className="text-muted-foreground mb-6">
-              {searchQuery ? 'Try a different search query' : 'Get started by creating your first article'}
-            </p>
-            <Link href="/article/new">
-              <Button data-testid="button-create-first">
-                Create First Article
-              </Button>
-            </Link>
-          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="container-articles">
-            {filteredArticles.map((article) => (
-              <ArticleCard key={article.id} article={article} />
-            ))}
-          </div>
+          <>
+            {/* Local Articles */}
+            {filteredArticles.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12" data-testid="container-articles">
+                {filteredArticles.map((article) => (
+                  <ArticleCard key={article.id} article={article} />
+                ))}
+              </div>
+            )}
+
+            {/* Wikipedia Results */}
+            {showWikipediaResults && hasWikipediaResults && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-2">
+                  <Globe className="h-5 w-5 text-muted-foreground" />
+                  <h3 className="text-xl font-semibold">Discover from Wikipedia</h3>
+                  <Badge variant="secondary">
+                    {wikipediaResults.length} results
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {wikipediaResults.map((result) => {
+                    const isImporting = importMutation.isPending;
+                    
+                    return (
+                      <Card 
+                        key={result.pageid} 
+                        className="hover-elevate cursor-pointer"
+                        onClick={() => handleWikipediaClick(result.title)}
+                        data-testid={`card-wikipedia-result-${result.pageid}`}
+                      >
+                        <CardContent className="p-6">
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <h3 className="text-lg font-semibold line-clamp-2">
+                                {result.title}
+                              </h3>
+                              <Globe className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-1" />
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-3">
+                              {result.description}
+                            </p>
+                            <div className="pt-2">
+                              <Badge variant="outline" className="text-xs">
+                                Click to view
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Empty States */}
+            {filteredArticles.length === 0 && !showWikipediaResults && !searchQuery && (
+              <div className="text-center py-24">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
+                  <BookOpen className="h-8 w-8 text-muted-foreground" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">No articles yet</h3>
+                <p className="text-muted-foreground mb-6">
+                  Get started by creating your first article or searching for topics
+                </p>
+                <Link href="/article/new">
+                  <Button data-testid="button-create-first">
+                    Create First Article
+                  </Button>
+                </Link>
+              </div>
+            )}
+
+            {searchQuery && filteredArticles.length === 0 && isSearchingWikipedia && (
+              <div className="text-center py-24">
+                <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
+                <h3 className="text-xl font-semibold mb-2">Searching Wikipedia...</h3>
+                <p className="text-muted-foreground">Finding articles about "{searchQuery}"</p>
+              </div>
+            )}
+
+            {searchQuery && filteredArticles.length === 0 && showWikipediaResults && !hasWikipediaResults && (
+              <div className="text-center py-24">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
+                  <BookOpen className="h-8 w-8 text-muted-foreground" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">No results found</h3>
+                <p className="text-muted-foreground mb-6">
+                  No articles found for "{searchQuery}". Try different keywords.
+                </p>
+              </div>
+            )}
+          </>
         )}
       </div>
+
+      {/* Import Loading Overlay */}
+      {importMutation.isPending && (
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
+          <Card className="p-8">
+            <div className="flex flex-col items-center gap-4">
+              <Loader2 className="h-12 w-12 animate-spin text-primary" />
+              <div className="text-center">
+                <h3 className="text-lg font-semibold mb-1">Importing article...</h3>
+                <p className="text-sm text-muted-foreground">This will just take a moment</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
