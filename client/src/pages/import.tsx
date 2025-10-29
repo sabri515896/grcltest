@@ -36,6 +36,16 @@ export default function Import() {
   const { data: searchResults, isLoading: isSearching } = useQuery<WikipediaSearchResult[]>({
     queryKey: ['/api/wikipedia/search', debouncedQuery],
     enabled: debouncedQuery.length > 0,
+    queryFn: async () => {
+      const res = await fetch(`/api/wikipedia/search?q=${encodeURIComponent(debouncedQuery)}&limit=10`, {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const text = (await res.text()) || res.statusText;
+        throw new Error(`${res.status}: ${text}`);
+      }
+      return await res.json();
+    },
   });
 
   const importMutation = useMutation({
