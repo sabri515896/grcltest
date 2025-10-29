@@ -44,7 +44,6 @@ The future of AI holds both promise and challenges. While AI systems continue to
         citationCount: 12,
         isDisambiguation: false,
         infoboxType: "Technology",
-        lastModified: new Date('2025-01-15'),
         qualityScore: 85,
       },
       {
@@ -60,7 +59,6 @@ The consequences of climate change include intense droughts, water scarcity, sev
         citationCount: 8,
         isDisambiguation: false,
         infoboxType: null,
-        lastModified: new Date('2025-01-20'),
         qualityScore: 78,
       },
       {
@@ -76,14 +74,24 @@ Major technology companies and research institutions are racing to build practic
         citationCount: 15,
         isDisambiguation: false,
         infoboxType: "Technology",
-        lastModified: new Date('2025-01-22'),
         qualityScore: 82,
       }
     ];
 
     sampleArticles.forEach(article => {
       const id = randomUUID();
-      this.articles.set(id, { ...article, id, createdAt: new Date() });
+      this.articles.set(id, {
+        ...article,
+        id,
+        categories: article.categories ?? [],
+        wordCount: article.wordCount ?? 0,
+        citationCount: article.citationCount ?? 0,
+        isDisambiguation: article.isDisambiguation ?? false,
+        infoboxType: article.infoboxType ?? null,
+        qualityScore: article.qualityScore ?? 50,
+        createdAt: new Date(),
+        lastModified: new Date()
+      });
     });
   }
 
@@ -100,9 +108,16 @@ Major technology companies and research institutions are racing to build practic
   async createArticle(insertArticle: InsertArticle): Promise<Article> {
     const id = randomUUID();
     const article: Article = { 
-      ...insertArticle, 
-      id, 
-      createdAt: new Date() 
+      ...insertArticle,
+      id,
+      categories: insertArticle.categories ?? [],
+      wordCount: insertArticle.wordCount ?? 0,
+      citationCount: insertArticle.citationCount ?? 0,
+      isDisambiguation: insertArticle.isDisambiguation ?? false,
+      infoboxType: insertArticle.infoboxType ?? null,
+      qualityScore: insertArticle.qualityScore ?? 50,
+      createdAt: new Date(),
+      lastModified: new Date()
     };
     this.articles.set(id, article);
     return article;

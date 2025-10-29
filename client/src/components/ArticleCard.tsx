@@ -36,7 +36,7 @@ export function ArticleCard({ article }: ArticleCardProps) {
           </p>
           
           <div className="flex flex-wrap gap-2">
-            {article.categories.slice(0, 3).map((category, idx) => (
+            {article.categories?.slice(0, 3).map((category, idx) => (
               <Badge key={idx} variant="secondary" className="text-xs" data-testid={`badge-category-${article.id}-${idx}`}>
                 {category}
               </Badge>
