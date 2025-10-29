@@ -12,30 +12,44 @@ import { StatCard } from "@/components/StatCard";
 import { ProgressBar } from "@/components/ProgressBar";
 import { UpdateCard } from "@/components/UpdateCard";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 type AnalysisType = 'fact-check' | 'controversy' | 'quality' | 'updates';
 
 export default function AnalysisDashboard() {
+  const { toast } = useToast();
   const [, params] = useRoute("/analysis/:articleId/:type");
   const articleId = params?.articleId;
   const analysisType = params?.type as AnalysisType;
 
   const { data: article } = useQuery<Article>({
-    queryKey: ['/api/articles', articleId],
+    queryKey: [`/api/articles/${articleId}`],
     enabled: !!articleId,
   });
 
   const { data: analysisData, isLoading: isLoadingAnalysis } = useQuery({
-    queryKey: ['/api/analysis', articleId, analysisType],
+    queryKey: [`/api/analysis/${articleId}/${analysisType}`],
     enabled: !!articleId && !!analysisType,
   });
 
   const runAnalysisMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest('POST', `/api/analysis/${articleId}/${analysisType}`, {});
+      const res = await apiRequest('POST', `/api/analysis/${articleId}/${analysisType}`, {});
+      return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/analysis', articleId, analysisType] });
+      queryClient.invalidateQueries({ queryKey: [`/api/analysis/${articleId}/${analysisType}`] });
+      toast({
+        title: "Analysis complete",
+        description: "AI analysis has finished successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Analysis failed",
+        description: error.message || "Failed to run analysis. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 

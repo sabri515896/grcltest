@@ -13,7 +13,7 @@ export default function ArticlePage() {
   const [activeView, setActiveView] = useState<'content' | 'analysis'>('content');
 
   const { data: article, isLoading } = useQuery<Article>({
-    queryKey: ['/api/articles', articleId],
+    queryKey: [`/api/articles/${articleId}`],
     enabled: !!articleId,
   });
 

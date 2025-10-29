@@ -24,7 +24,8 @@ export default function CreateArticlePage() {
 
   const createMutation = useMutation({
     mutationFn: async (article: InsertArticle) => {
-      return await apiRequest('POST', '/api/articles', article);
+      const res = await apiRequest('POST', '/api/articles', article);
+      return await res.json();
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/articles'] });

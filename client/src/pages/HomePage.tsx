@@ -12,7 +12,7 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const { data: articles, isLoading } = useQuery<Article[]>({
-    queryKey: ['/api/articles', searchQuery],
+    queryKey: ['/api/articles'],
   });
 
   const { data: stats } = useQuery<{
