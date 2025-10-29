@@ -69,7 +69,7 @@ Preferred communication style: Simple, everyday language.
 - Designed to be swappable with PostgreSQL implementation (Drizzle ORM configured)
 
 **AI Integration**
-- OpenAI GPT-5 API for content analysis (released August 7, 2025)
+- Google Gemini API for content analysis using gemini-2.5-flash-lite model
 - Four analysis types:
   - Fact-checking with confidence scores and source verification
   - Controversy detection with viewpoint analysis
@@ -121,11 +121,15 @@ Preferred communication style: Simple, everyday language.
 
 ### Third-Party Services
 
-**OpenAI API**
-- Model: GPT-5 (latest as of August 2025)
+**Google Gemini API**
+- Model: gemini-2.5-flash-lite (optimized for low latency)
 - Usage: All AI analysis features (fact-checking, controversy detection, quality assessment, updates)
-- Configuration: API key via `OPENAI_API_KEY` environment variable
-- Response format: Structured JSON with 4096 max completion tokens
+- Configuration: API key via `GEMINI_API_KEY` environment variable
+- SDK: `@google/genai` package version 1.27.0+
+- Response format: Structured JSON via responseMimeType configuration
+- Knowledge cutoff: January 2025
+- Maximum input tokens: 1,048,576
+- Maximum output tokens: 65,536
 
 **PostgreSQL Database (Configured but not yet connected)**
 - Neon serverless PostgreSQL via `@neondatabase/serverless`
