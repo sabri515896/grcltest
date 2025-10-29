@@ -1,0 +1,813 @@
+import React, { useState } from 'react';
+import { Shield, AlertTriangle, TrendingUp, CheckCircle2, XCircle, AlertCircle, Sparkles, Search, BarChart3, FileCheck, Clock, Zap } from 'lucide-react';
+
+const AdvancedAIDashboard = () => {
+  const [activeTab, setActiveTab] = useState('fact-check');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisResults, setAnalysisResults] = useState(null);
+
+  // Sample article for demonstration
+  const sampleArticle = {
+    title: "Artificial Intelligence",
+    content: `Artificial intelligence (AI) is the simulation of human intelligence processes by machines. The field was founded at Dartmouth College in 1956. Some researchers claim AI will revolutionize all industries. Critics argue that AI poses significant risks to employment. Deep learning has shown remarkable results in recent years.`
+  };
+
+  const runAnalysis = async (analysisType) => {
+    setIsAnalyzing(true);
+    
+    // Simulate API call delay
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    
+    // Generate mock results based on analysis type
+    let results;
+    
+    if (analysisType === 'fact-check') {
+      results = {
+        type: 'fact-check',
+        overall_score: 87.5,
+        total_claims: 5,
+        verified_claims: 4,
+        disputed_claims: 0,
+        unverified_claims: 1,
+        recommendation: "Generally reliable - Most claims verified",
+        claims: [
+          {
+            claim: "The field was founded at Dartmouth College in 1956",
+            status: "verified",
+            confidence: 95,
+            sources: [
+              { title: "History of AI - Stanford", url: "https://stanford.edu", reliability_score: 95 },
+              { title: "Dartmouth AI Conference", url: "https://dartmouth.edu", reliability_score: 90 }
+            ],
+            explanation: "Well-documented historical fact supported by multiple academic sources."
+          },
+          {
+            claim: "AI is the simulation of human intelligence processes by machines",
+            status: "verified",
+            confidence: 92,
+            sources: [
+              { title: "Encyclopedia Britannica", url: "https://britannica.com", reliability_score: 98 },
+              { title: "IEEE Computer Society", url: "https://computer.org", reliability_score: 94 }
+            ],
+            explanation: "Standard definition used across academic literature."
+          },
+          {
+            claim: "Deep learning has shown remarkable results in recent years",
+            status: "verified",
+            confidence: 88,
+            sources: [
+              { title: "Nature - Deep Learning Review", url: "https://nature.com", reliability_score: 99 },
+              { title: "MIT Technology Review", url: "https://technologyreview.com", reliability_score: 92 }
+            ],
+            explanation: "Widely supported by research publications and industry applications."
+          },
+          {
+            claim: "Some researchers claim AI will revolutionize all industries",
+            status: "verified",
+            confidence: 80,
+            sources: [
+              { title: "McKinsey Global Institute", url: "https://mckinsey.com", reliability_score: 88 },
+              { title: "Harvard Business Review", url: "https://hbr.org", reliability_score: 90 }
+            ],
+            explanation: "Common viewpoint among researchers, though 'all industries' is broad."
+          },
+          {
+            claim: "Critics argue that AI poses significant risks to employment",
+            status: "verified",
+            confidence: 85,
+            sources: [
+              { title: "World Economic Forum", url: "https://weforum.org", reliability_score: 93 },
+              { title: "Oxford Martin School", url: "https://oxfordmartin.ox.ac.uk", reliability_score: 91 }
+            ],
+            explanation: "Well-documented concern with substantial research backing."
+          }
+        ]
+      };
+    } else if (analysisType === 'controversy') {
+      results = {
+        type: 'controversy',
+        controversy_score: 35,
+        controversy_level: "Moderate - Some disputed elements",
+        indicators: {
+          controversial_terms_count: 2,
+          terms_found: ["claim", "critics argue"],
+          hedging_language: 1
+        },
+        bias_analysis: {
+          bias_score: 2,
+          positive_terms: 1,
+          negative_terms: 1,
+          assessment: "neutral",
+          recommendations: []
+        },
+        disputed_topics: [
+          {
+            topic: "Employment impact",
+            context: "Critics argue that AI poses significant risks to employment",
+            severity: "moderate",
+            explanation: "This is an active area of debate with valid arguments on both sides."
+          }
+        ],
+        recommendations: [
+          "Display multiple viewpoints on employment impact",
+          "Clearly label disputed claims with context"
+        ]
+      };
+    } else if (analysisType === 'quality') {
+      results = {
+        type: 'quality',
+        overall_quality: {
+          score: 68.5,
+          rating: "good"
+        },
+        readability: {
+          score: 75.2,
+          avg_word_length: 5.8,
+          avg_sentence_length: 18.3,
+          assessment: "easy"
+        },
+        completeness: {
+          score: 40,
+          sections_found: 2,
+          sections_expected: 5,
+          missing_sections: ["history details", "applications", "references"]
+        },
+        citations: {
+          total_citations: 0,
+          citations_per_1000_words: 0,
+          assessment: "needs more citations"
+        },
+        structure: {
+          h2_headers: 0,
+          h3_headers: 0,
+          total_paragraphs: 1,
+          avg_paragraph_length: 45,
+          assessment: "needs more structure"
+        }
+      };
+    } else if (analysisType === 'updates') {
+      results = {
+        type: 'updates',
+        updates_available: true,
+        recent_developments: [
+          {
+            date: "2025-10-29",
+            headline: "Major AI breakthrough in natural language understanding",
+            source: "Nature",
+            relevance_score: 92,
+            url: "https://nature.com/ai-breakthrough",
+            summary: "Researchers demonstrate new approach achieving human-level performance."
+          },
+          {
+            date: "2025-10-28",
+            headline: "New AI safety framework proposed by leading researchers",
+            source: "MIT Technology Review",
+            relevance_score: 88,
+            url: "https://technologyreview.com/ai-safety",
+            summary: "International consortium releases comprehensive AI safety guidelines."
+          },
+          {
+            date: "2025-10-27",
+            headline: "AI adoption accelerates across Fortune 500 companies",
+            source: "Forbes",
+            relevance_score: 75,
+            url: "https://forbes.com/ai-adoption",
+            summary: "85% of major companies now using AI in production environments."
+          }
+        ],
+        trending_score: 85,
+        recommendation: "Update article with recent developments - High priority"
+      };
+    }
+    
+    setAnalysisResults(results);
+    setIsAnalyzing(false);
+  };
+
+  const getStatusIcon = (status) => {
+    switch(status) {
+      case 'verified': return <CheckCircle2 className="text-green-500" size={16} />;
+      case 'disputed': return <XCircle className="text-red-500" size={16} />;
+      case 'unverified': return <AlertCircle className="text-yellow-500" size={16} />;
+      default: return <AlertCircle className="text-gray-500" size={16} />;
+    }
+  };
+
+  const getScoreColor = (score) => {
+    if (score >= 80) return 'text-green-600';
+    if (score >= 60) return 'text-yellow-600';
+    return 'text-red-600';
+  };
+
+  const getScoreBgColor = (score) => {
+    if (score >= 80) return 'bg-green-100';
+    if (score >= 60) return 'bg-yellow-100';
+    return 'bg-red-100';
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 flex items-center">
+                <Sparkles className="mr-3 text-blue-600" size={32} />
+                Advanced AI Analysis System
+              </h1>
+              <p className="text-gray-600 mt-2">Comprehensive fact-checking, quality analysis, and controversy detection</p>
+            </div>
+            <div className="text-right">
+              <div className="text-sm text-gray-500">Analyzing Article</div>
+              <div className="text-lg font-semibold text-gray-900">{sampleArticle.title}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Analysis Type Tabs */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+          <div className="flex border-b border-gray-200 overflow-x-auto">
+            <button
+              onClick={() => { setActiveTab('fact-check'); setAnalysisResults(null); }}
+              className={`flex items-center px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                activeTab === 'fact-check'
+                  ? 'border-b-2 border-blue-600 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <Shield size={20} className="mr-2" />
+              Fact-Checking
+            </button>
+            <button
+              onClick={() => { setActiveTab('controversy'); setAnalysisResults(null); }}
+              className={`flex items-center px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                activeTab === 'controversy'
+                  ? 'border-b-2 border-blue-600 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <AlertTriangle size={20} className="mr-2" />
+              Controversy Detection
+            </button>
+            <button
+              onClick={() => { setActiveTab('quality'); setAnalysisResults(null); }}
+              className={`flex items-center px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                activeTab === 'quality'
+                  ? 'border-b-2 border-blue-600 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <BarChart3 size={20} className="mr-2" />
+              Quality Analysis
+            </button>
+            <button
+              onClick={() => { setActiveTab('updates'); setAnalysisResults(null); }}
+              className={`flex items-center px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                activeTab === 'updates'
+                  ? 'border-b-2 border-blue-600 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <TrendingUp size={20} className="mr-2" />
+              Real-Time Updates
+            </button>
+          </div>
+
+          <div className="p-6">
+            {!analysisResults ? (
+              <div className="text-center py-12">
+                <div className="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+                  {activeTab === 'fact-check' && <Shield className="text-blue-600" size={32} />}
+                  {activeTab === 'controversy' && <AlertTriangle className="text-blue-600" size={32} />}
+                  {activeTab === 'quality' && <BarChart3 className="text-blue-600" size={32} />}
+                  {activeTab === 'updates' && <TrendingUp className="text-blue-600" size={32} />}
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                  {activeTab === 'fact-check' && 'Fact-Check Analysis'}
+                  {activeTab === 'controversy' && 'Controversy Detection'}
+                  {activeTab === 'quality' && 'Content Quality Assessment'}
+                  {activeTab === 'updates' && 'Real-Time Update Check'}
+                </h3>
+                <p className="text-gray-600 mb-6">
+                  {activeTab === 'fact-check' && 'Verify claims with multi-source fact-checking'}
+                  {activeTab === 'controversy' && 'Detect biased language and disputed topics'}
+                  {activeTab === 'quality' && 'Analyze readability, structure, and completeness'}
+                  {activeTab === 'updates' && 'Check for recent developments and breaking news'}
+                </p>
+                <button
+                  onClick={() => runAnalysis(activeTab)}
+                  disabled={isAnalyzing}
+                  className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+                >
+                  {isAnalyzing ? (
+                    <span className="flex items-center">
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                      Analyzing...
+                    </span>
+                  ) : (
+                    <span className="flex items-center">
+                      <Zap size={18} className="mr-2" />
+                      Run Analysis
+                    </span>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div>
+                {/* Fact-Check Results */}
+                {analysisResults.type === 'fact-check' && (
+                  <div className="space-y-6">
+                    {/* Overall Score */}
+                    <div className="bg-gradient-to-r from-blue-50 to-green-50 rounded-lg p-6 border border-blue-200">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-xl font-semibold text-gray-900">Overall Fact-Check Score</h3>
+                        <div className={`text-4xl font-bold ${getScoreColor(analysisResults.overall_score)}`}>
+                          {analysisResults.overall_score}%
+                        </div>
+                      </div>
+                      <p className="text-gray-700 mb-4">{analysisResults.recommendation}</p>
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="bg-white rounded-lg p-3 text-center">
+                          <div className="text-2xl font-bold text-green-600">{analysisResults.verified_claims}</div>
+                          <div className="text-sm text-gray-600">Verified</div>
+                        </div>
+                        <div className="bg-white rounded-lg p-3 text-center">
+                          <div className="text-2xl font-bold text-yellow-600">{analysisResults.unverified_claims}</div>
+                          <div className="text-sm text-gray-600">Unverified</div>
+                        </div>
+                        <div className="bg-white rounded-lg p-3 text-center">
+                          <div className="text-2xl font-bold text-red-600">{analysisResults.disputed_claims}</div>
+                          <div className="text-sm text-gray-600">Disputed</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Individual Claims */}
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Detailed Claim Analysis</h3>
+                      <div className="space-y-4">
+                        {analysisResults.claims.map((claim, idx) => (
+                          <div key={idx} className="bg-white rounded-lg border border-gray-200 p-4">
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-start flex-1">
+                                {getStatusIcon(claim.status)}
+                                <div className="ml-3 flex-1">
+                                  <p className="text-gray-900 font-medium">{claim.claim}</p>
+                                  <div className="flex items-center mt-2">
+                                    <span className={`px-2 py-1 rounded text-xs font-medium ${getScoreBgColor(claim.confidence)} ${getScoreColor(claim.confidence)}`}>
+                                      {claim.confidence}% confidence
+                                    </span>
+                                    <span className={`ml-2 px-2 py-1 rounded text-xs font-medium ${
+                                      claim.status === 'verified' ? 'bg-green-100 text-green-700' :
+                                      claim.status === 'disputed' ? 'bg-red-100 text-red-700' :
+                                      'bg-yellow-100 text-yellow-700'
+                                    }`}>
+                                      {claim.status.toUpperCase()}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <p className="text-sm text-gray-600 mb-3">{claim.explanation}</p>
+                            <div className="border-t border-gray-100 pt-3">
+                              <div className="text-xs text-gray-500 font-medium mb-2">SOURCES ({claim.sources.length})</div>
+                              <div className="space-y-1">
+                                {claim.sources.map((source, sidx) => (
+                                  <a
+                                    key={sidx}
+                                    href={source.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center text-sm text-blue-600 hover:text-blue-800"
+                                  >
+                                    <CheckCircle2 size={12} className="mr-1 text-green-500" />
+                                    {source.title}
+                                    <span className="ml-2 text-xs text-gray-500">({source.reliability_score}% reliable)</span>
+                                  </a>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Controversy Results */}
+                {analysisResults.type === 'controversy' && (
+                  <div className="space-y-6">
+                    <div className={`rounded-lg p-6 border ${
+                      analysisResults.controversy_score < 30 ? 'bg-green-50 border-green-200' :
+                      analysisResults.controversy_score < 60 ? 'bg-yellow-50 border-yellow-200' :
+                      'bg-red-50 border-red-200'
+                    }`}>
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-xl font-semibold text-gray-900">Controversy Score</h3>
+                        <div className={`text-4xl font-bold ${
+                          analysisResults.controversy_score < 30 ? 'text-green-600' :
+                          analysisResults.controversy_score < 60 ? 'text-yellow-600' :
+                          'text-red-600'
+                        }`}>
+                          {analysisResults.controversy_score}/100
+                        </div>
+                      </div>
+                      <p className="text-gray-700 font-medium">{analysisResults.controversy_level}</p>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="bg-white rounded-lg border border-gray-200 p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Controversy Indicators</h4>
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Controversial terms:</span>
+                            <span className="font-medium">{analysisResults.indicators.controversial_terms_count}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Hedging language:</span>
+                            <span className="font-medium">{analysisResults.indicators.hedging_language}</span>
+                          </div>
+                          {analysisResults.indicators.terms_found.length > 0 && (
+                            <div className="pt-2 border-t border-gray-100">
+                              <div className="text-xs text-gray-500 mb-1">Terms found:</div>
+                              <div className="flex flex-wrap gap-1">
+                                {analysisResults.indicators.terms_found.map((term, idx) => (
+                                  <span key={idx} className="px-2 py-1 bg-yellow-100 text-yellow-700 rounded text-xs">
+                                    {term}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="bg-white rounded-lg border border-gray-200 p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Bias Analysis</h4>
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Bias score:</span>
+                            <span className="font-medium">{analysisResults.bias_analysis.bias_score}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Positive terms:</span>
+                            <span className="font-medium">{analysisResults.bias_analysis.positive_terms}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Negative terms:</span>
+                            <span className="font-medium">{analysisResults.bias_analysis.negative_terms}</span>
+                          </div>
+                          <div className="pt-2 border-t border-gray-100">
+                            <span className={`px-2 py-1 rounded text-xs font-medium ${
+                              analysisResults.bias_analysis.assessment === 'neutral'
+                                ? 'bg-green-100 text-green-700'
+                                : 'bg-yellow-100 text-yellow-700'
+                            }`}>
+                              {analysisResults.bias_analysis.assessment.toUpperCase()}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {analysisResults.disputed_topics.length > 0 && (
+                      <div className="bg-white rounded-lg border border-gray-200 p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Disputed Topics</h4>
+                        <div className="space-y-3">
+                          {analysisResults.disputed_topics.map((topic, idx) => (
+                            <div key={idx} className="border-l-4 border-yellow-500 pl-4">
+                              <div className="font-medium text-gray-900">{topic.topic}</div>
+                              <p className="text-sm text-gray-600 mt-1">{topic.context}</p>
+                              <p className="text-xs text-gray-500 mt-2">{topic.explanation}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {analysisResults.recommendations.length > 0 && (
+                      <div className="bg-blue-50 rounded-lg border border-blue-200 p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
+                          <AlertCircle size={18} className="mr-2 text-blue-600" />
+                          Recommendations
+                        </h4>
+                        <ul className="space-y-2">
+                          {analysisResults.recommendations.map((rec, idx) => (
+                            <li key={idx} className="flex items-start text-sm text-gray-700">
+                              <span className="mr-2">•</span>
+                              {rec}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Quality Results */}
+                {analysisResults.type === 'quality' && (
+                  <div className="space-y-6">
+                    <div className={`rounded-lg p-6 border ${getScoreBgColor(analysisResults.overall_quality.score)} ${
+                      analysisResults.overall_quality.score >= 80 ? 'border-green-200' :
+                      analysisResults.overall_quality.score >= 60 ? 'border-yellow-200' :
+                      'border-red-200'
+                    }`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xl font-semibold text-gray-900">Overall Quality Score</h3>
+                        <div className={`text-4xl font-bold ${getScoreColor(analysisResults.overall_quality.score)}`}>
+                          {analysisResults.overall_quality.score}%
+                        </div>
+                      </div>
+                      <p className="text-gray-700 capitalize font-medium">{analysisResults.overall_quality.rating}</p>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="bg-white rounded-lg border border-gray-200 p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Readability</h4>
+                        <div className="mb-3">
+                          <div className="flex justify-between mb-1">
+                            <span className="text-sm text-gray-600">Score</span>
+                            <span className={`text-sm font-medium ${getScoreColor(analysisResults.readability.score)}`}>
+                              {analysisResults.readability.score}%
+                            </span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className={`h-2 rounded-full ${
+                                analysisResults.readability.score >= 70 ? 'bg-green-500' :
+                                analysisResults.readability.score >= 40 ? 'bg-yellow-500' :
+                                'bg-red-500'
+                              }`}
+                              style={{ width: `${analysisResults.readability.score}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Avg word length:</span>
+                            <span>{analysisResults.readability.avg_word_length}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Avg sentence length:</span>
+                            <span>{analysisResults.readability.avg_sentence_length}</span>
+                          </div>
+                          <div className="pt-2 border-t border-gray-100">
+                            <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs capitalize">
+                              {analysisResults.readability.assessment}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-white rounded-lg border border-gray-200 p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Completeness</h4>
+                        <div className="mb-3">
+                          <div className="flex justify-between mb-1">
+                            <span className="text-sm text-gray-600">Score</span>
+                            <span className={`text-sm font-medium ${getScoreColor(analysisResults.completeness.score)}`}>
+                              {analysisResults.completeness.score}%
+                            </span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className={`h-2 rounded-full ${
+                                analysisResults.completeness.score >= 70 ? 'bg-green-500' :
+                                analysisResults.completeness.score >= 40 ? 'bg-yellow-500' :
+                                'bg-red-500'
+                              }`}
+                              style={{ width: `${analysisResults.completeness.score}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Sections found:</span>
+                            <span>{analysisResults.completeness.sections_found}/{analysisResults.completeness.sections_expected}</span>
+                          </div>
+                          {analysisResults.completeness.missing_sections.length > 0 && (
+                            <div className="pt-2 border-t border-gray-100">
+                              <div className="text-xs text-gray-500 mb-1">Missing sections:</div>
+                              <div className="flex flex-wrap gap-1">
+                                {analysisResults.completeness.missing_sections.map((section, idx) => (
+                                  <span key={idx} className="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">
+                                    {section}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="bg-white rounded-lg border border-gray-200 p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Citations</h4>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Total citations:</span>
+                            <span className="font-medium">{analysisResults.citations.total_citations}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Per 1000 words:</span>
+                            <span className="font-medium">{analysisResults.citations.citations_per_1000_words}</span>
+                          </div>
+                          <div className="pt-2 border-t border-gray-100">
+                            <span className={`px-2 py-1 rounded text-xs ${
+                              analysisResults.citations.assessment === 'well-cited'
+                                ? 'bg-green-100 text-green-700'
+                                : 'bg-yellow-100 text-yellow-700'
+                            }`}>
+                              {analysisResults.citations.assessment}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-white rounded-lg border border-gray-200 p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Structure</h4>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">H2 headers:</span>
+                            <span className="font-medium">{analysisResults.structure.h2_headers}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">H3 headers:</span>
+                            <span className="font-medium">{analysisResults.structure.h3_headers}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Paragraphs:</span>
+                            <span className="font-medium">{analysisResults.structure.total_paragraphs}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Avg paragraph length:</span>
+                            <span className="font-medium">{analysisResults.structure.avg_paragraph_length} words</span>
+                          </div>
+                          <div className="pt-2 border-t border-gray-100">
+                            <span className={`px-2 py-1 rounded text-xs ${
+                              analysisResults.structure.assessment === 'well-structured'
+                                ? 'bg-green-100 text-green-700'
+                                : 'bg-yellow-100 text-yellow-700'
+                            }`}>
+                              {analysisResults.structure.assessment}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Real-Time Updates Results */}
+                {analysisResults.type === 'updates' && (
+                  <div className="space-y-6">
+                    <div className={`rounded-lg p-6 border ${
+                      analysisResults.updates_available ? 'bg-blue-50 border-blue-200' : 'bg-green-50 border-green-200'
+                    }`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xl font-semibold text-gray-900">Update Status</h3>
+                        <div className={`text-4xl font-bold ${
+                          analysisResults.trending_score >= 70 ? 'text-red-600' : 
+                          analysisResults.trending_score >= 40 ? 'text-yellow-600' : 
+                          'text-green-600'
+                        }`}>
+                          {analysisResults.trending_score}
+                        </div>
+                      </div>
+                      <div className="flex items-center">
+                        {analysisResults.updates_available ? (
+                          <>
+                            <AlertCircle className="text-blue-600 mr-2" size={20} />
+                            <span className="text-blue-700 font-medium">{analysisResults.recommendation}</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="text-green-600 mr-2" size={20} />
+                            <span className="text-green-700 font-medium">Article is up to date</span>
+                          </>
+                        )}
+                      </div>
+                      <div className="mt-3 text-sm text-gray-600">
+                        Trending Score: {analysisResults.trending_score >= 70 ? 'Very High' : 
+                                         analysisResults.trending_score >= 40 ? 'Moderate' : 'Low'}
+                      </div>
+                    </div>
+
+                    {analysisResults.recent_developments.length > 0 && (
+                      <div>
+                        <h4 className="font-semibold text-gray-900 mb-4 flex items-center">
+                          <Clock size={18} className="mr-2" />
+                          Recent Developments ({analysisResults.recent_developments.length})
+                        </h4>
+                        <div className="space-y-4">
+                          {analysisResults.recent_developments.map((dev, idx) => (
+                            <div key={idx} className="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow">
+                              <div className="flex items-start justify-between mb-2">
+                                <div className="flex-1">
+                                  <div className="flex items-center mb-2">
+                                    <span className="text-xs text-gray-500">{dev.date}</span>
+                                    <span className="mx-2 text-gray-300">•</span>
+                                    <span className="text-xs font-medium text-gray-700">{dev.source}</span>
+                                    <span className={`ml-2 px-2 py-0.5 rounded text-xs font-medium ${
+                                      dev.relevance_score >= 80 ? 'bg-red-100 text-red-700' :
+                                      dev.relevance_score >= 60 ? 'bg-yellow-100 text-yellow-700' :
+                                      'bg-blue-100 text-blue-700'
+                                    }`}>
+                                      {dev.relevance_score}% relevant
+                                    </span>
+                                  </div>
+                                  <h5 className="font-semibold text-gray-900 mb-2">{dev.headline}</h5>
+                                  <p className="text-sm text-gray-600 mb-3">{dev.summary}</p>
+                                  <a
+                                    href={dev.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+                                  >
+                                    Read full article
+                                    <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                    </svg>
+                                  </a>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="bg-yellow-50 rounded-lg border border-yellow-200 p-4">
+                      <h4 className="font-semibold text-gray-900 mb-2 flex items-center">
+                        <Zap size={18} className="mr-2 text-yellow-600" />
+                        Action Items
+                      </h4>
+                      <ul className="space-y-2 text-sm text-gray-700">
+                        <li className="flex items-start">
+                          <span className="mr-2">1.</span>
+                          Review recent developments for accuracy and relevance
+                        </li>
+                        <li className="flex items-start">
+                          <span className="mr-2">2.</span>
+                          Update article content with latest information
+                        </li>
+                        <li className="flex items-start">
+                          <span className="mr-2">3.</span>
+                          Add citations for new claims
+                        </li>
+                        <li className="flex items-start">
+                          <span className="mr-2">4.</span>
+                          Run fact-check analysis after updates
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                )}
+
+                {/* Re-run Analysis Button */}
+                <div className="flex justify-center pt-6 border-t border-gray-200">
+                  <button
+                    onClick={() => setAnalysisResults(null)}
+                    className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                  >
+                    Run New Analysis
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Integration Guide */}
+        <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg border border-purple-200 p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center">
+            <FileCheck size={20} className="mr-2 text-purple-600" />
+            Integration Ready
+          </h3>
+          <p className="text-gray-700 mb-4">
+            This advanced AI system is ready to integrate with your encyclopedia platform. The Python backend provides all the analysis logic, while this React dashboard visualizes the results.
+          </p>
+          <div className="grid md:grid-cols-2 gap-4 text-sm">
+            <div className="bg-white rounded p-3">
+              <div className="font-medium text-gray-900 mb-1">✅ Backend Ready</div>
+              <div className="text-gray-600">Python API with Claude integration</div>
+            </div>
+            <div className="bg-white rounded p-3">
+              <div className="font-medium text-gray-900 mb-1">✅ Frontend Ready</div>
+              <div className="text-gray-600">React components for visualization</div>
+            </div>
+            <div className="bg-white rounded p-3">
+              <div className="font-medium text-gray-900 mb-1">✅ Real-time Analysis</div>
+              <div className="text-gray-600">Async processing with caching</div>
+            </div>
+            <div className="bg-white rounded p-3">
+              <div className="font-medium text-gray-900 mb-1">✅ Multi-source Verification</div>
+              <div className="text-gray-600">Web search + AI fact-checking</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdvancedAIDashboard;
